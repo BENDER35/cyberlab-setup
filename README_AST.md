@@ -1,0 +1,60 @@
+# CyberLab Setup
+
+[Español](README.md) · [English](README_EN.md) · [Bable/Asturianu](README_AST.md) · [Guía ES](GUIA_DIDACTICA.md) · [Guía EN](GUIA_DIDACTICA_EN.md) · [Guía AST](GUIA_DIDACTICA_AST.md)
+
+> Documentación en castellán, inglés y bable/asturianu.
+
+## Descripción
+
+Cross-platform installer for a basic, authorized, local-only cybersecurity lab. Soporte completo pa Linux · macOS · Windows. Español · guía didáctica (ye) · Learning guide (en)
+
+## Ficheros principales
+
+- `catalog.py`
+- `install.ps1`
+- `install.py`
+- `install.sh`
+- `scripts/build-release.sh`
+- `scripts/create-repos.sh`
+- `scripts/mirror-to-gitlab.sh`
+- `scripts/release.sh`
+- `scripts/setup-mirror.sh`
+- `scripts/verify_mirror.py`
+
+
+## Requisitos
+
+- Git y un terminal con Bash (Linux, macOS o WSL).
+- Python 3 o PowerShell, según el script.
+- Permisos d’execución: `chmod +x *.sh`.
+
+## Instalación
+
+```bash
+git clone https://github.com/BENDER35/cyberlab-setup.git
+cd cyberlab-setup
+chmod +x *.sh scripts/*.sh 2>/dev/null || true
+```
+
+## Usu
+
+```bash
+git clone https://github.com/BENDER35/cyberlab-setup.git
+cd cyberlab-setup
+python3 install.py --profile core --yes
+```
+
+Usa siempres `--help` pa ver les opciones reales.
+
+## Espeyu automáticu
+
+Sincronización bidireccional GitHub ↔ GitLab con GitHub Actions y GitLab CI. Los tokens guárden(se) como secretos (`GITLAB_TOKEN` en GitHub, `GH_TOKEN` en GitLab).
+
+- GitHub: `BENDER35/cyberlab-setup`
+- GitLab: `BENDER_5000/cyberlab-setup`
+
+Pa forzar una sincronización manual, executa `scripts/mirror-to-gitlab.sh` o `scripts/mirror-to-github.sh`.
+
+## Llicencia
+
+Mira el ficheru `LICENSE` del repositoriu.

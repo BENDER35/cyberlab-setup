@@ -1,34 +1,30 @@
 #!/usr/bin/env bash
-# Empuja todas las ramas y etiquetas de este checkout a GitLab (espejo).
-# Se usa desde GitHub Actions y tambien puede ejecutarse manualmente.
-# Variables: GITLAB_TOKEN (obligatoria), GITLAB_NAMESPACE, GITLAB_PROJECT, GITLAB_HOST.
+# ESPEJO ESTANDAR
+# GitHub Actions -> GitLab: empuja ramas y etiquetas a GitLab.
 set -euo pipefail
 
-if [[ -z "${GITLAB_TOKEN:-}" ]]; then
-    echo "Error: define GITLAB_TOKEN con un PAT de GitLab." >&2
-    exit 2
+: "${GITLAB_TOKEN:?Define GITLAB_TOKEN (secreto en GitHub)}"
+
+GITLAB_REPO="${GITLAB_REPO:-BENDER_5000/cyberlab-setup.git}"
+REMOTE_URL="${MIRROR_URL:-https://oauth2:${GITLAB_TOKEN}@gitlab.com/${GITLAB_REPO}}"
+REMOTE_NAME="gitlab-mirror"
+
+git remote remove "${REMOTE_NAME}" 2>/dev/null || true
+git remote add "${REMOTE_NAME}" "${REMOTE_URL}"
+
+if [[ "$(git rev-parse --is-shallow-repository)" == "true" ]]; then
+  git fetch --unshallow --tags origin >/dev/null 2>&1 || true
 fi
+git fetch --force --prune --tags origin >/dev/null
 
-NS="${GITLAB_NAMESPACE:-BENDER_5000}"
-PROJECT="${GITLAB_PROJECT:-cyberlab-setup}"
-HOST="${GITLAB_HOST:-gitlab.com}"
-REMOTE="gitlab-mirror"
-URL="https://oauth2:${GITLAB_TOKEN}@${HOST}/${NS}/${PROJECT}.git"
+declare -a refspecs=()
+while IFS= read -r ref; do
+  branch="${ref#refs/remotes/origin/}"
+  [[ "${branch}" == "HEAD" ]] && continue
+  refspecs+=("${ref}:refs/heads/${branch}")
+done < <(git for-each-ref --format='%(refname)' refs/remotes/origin/)
 
-# Evita que el token aparezca en trazas.
-trap 'URL=""' EXIT
+(( ${#refspecs[@]} > 0 )) || { printf '[error] no se encontraron ramas en origin\n' >&2; exit 1; }
 
-if git remote get-url "$REMOTE" >/dev/null 2>&1; then
-    git remote set-url "$REMOTE" "$URL"
-else
-    git remote add "$REMOTE" "$URL"
-fi
-
-echo "Mirror -> ${HOST}/${NS}/${PROJECT} (ramas y etiquetas)"
-# Asegura que tenemos todo el historico y las refs de GitHub.
-git fetch --prune origin '+refs/heads/*:refs/remotes/origin/*' >/dev/null 2>&1 || true
-git push --force --prune "$REMOTE" \
-    'refs/heads/*:refs/heads/*' \
-    'refs/tags/*:refs/tags/*'
-
-echo "Mirror completado."
+git push --force --prune "${REMOTE_NAME}" "${refspecs[@]}" 'refs/tags/*:refs/tags/*'
+printf '[ok] espejo GitHub -> GitLab actualizado\n'
