@@ -61,3 +61,9 @@ python3 install.py --profile core --yes
 - **dry-run**: simulation that changes nothing.
 
 For more context: Cross-platform installer for a basic, authorized, local-only cybersecurity lab. Soporte completo para Linux · macOS · Windows. Español · Guía didáctica (ES) · Learning guide (EN).
+
+## Appendix: Windows
+
+1. Install WSL2 with `wsl --install` and work from the Ubuntu distribution.
+2. To sync mirrors from PowerShell, set `GITLAB_TOKEN` or `GH_TOKEN` and run the corresponding `.ps1` in `scripts/`.
+3. Verify with `git status` and `git ls-remote` on both platforms.
