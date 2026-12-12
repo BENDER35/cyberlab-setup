@@ -1,59 +1,36 @@
-name: Mirror to GitLab
+name: Mirror GitHub -> GitLab
 
 on:
   push:
-    branches: ["**"]
-    tags: ["**"]
+    branches: ['**']
+    tags: ['**']
+  schedule:
+    - cron: '23 */6 * * *'
   workflow_dispatch:
+
+concurrency:
+  group: mirror-to-gitlab-${{ github.repository }}
+  cancel-in-progress: false
 
 permissions:
   contents: read
 
-concurrency:
-  group: mirror-${{ github.ref }}
-  cancel-in-progress: false
-
 jobs:
   mirror:
-    name: Push branches and tags to GitLab
+    name: GitHub -> GitLab (sin force)
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout with full history
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-
-      - name: Check configuration
-        id: config
+      - name: Empujar ramas y etiquetas a GitLab
         env:
           GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
+          GITLAB_MIRROR_TOKEN: ${{ secrets.GITLAB_MIRROR_TOKEN }}
+          GL_TOKEN: ${{ secrets.GL_TOKEN }}
         run: |
-          set -euo pipefail
-          if [ -z "${GITLAB_TOKEN:-}" ]; then
-            echo "::warning::GITLAB_TOKEN is not configured; skipping mirror."
-            echo "has_token=false" >> "$GITHUB_OUTPUT"
+          if [ -z "${GITLAB_TOKEN:-}${GITLAB_MIRROR_TOKEN:-}${GL_TOKEN:-}" ]; then
+            echo "::warning::Falta GITLAB_TOKEN/GITLAB_MIRROR_TOKEN en Secrets: espejo omitido (configuralo, ver PLATAFORMAS.md)"
             exit 0
           fi
-          if ! curl -fsS -H "PRIVATE-TOKEN: ${GITLAB_TOKEN}" \
-              https://gitlab.com/api/v4/user >/dev/null; then
-            echo "::error::GITLAB_TOKEN is invalid or expired."
-            echo "has_token=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          echo "has_token=true" >> "$GITHUB_OUTPUT"
-
-      - name: Push mirror
-        if: steps.config.outputs.has_token == 'true'
-        env:
-          GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
-          GITLAB_NAMESPACE: ${{ vars.GITLAB_NAMESPACE }}
-          GITLAB_PROJECT: ${{ vars.GITLAB_PROJECT }}
-        run: bash scripts/mirror-to-gitlab.sh
-
-      - name: Verify mirror
-        if: steps.config.outputs.has_token == 'true'
-        env:
-          GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
-          GITLAB_NAMESPACE: ${{ vars.GITLAB_NAMESPACE }}
-          GITLAB_PROJECT: ${{ vars.GITLAB_PROJECT }}
-        run: python3 scripts/verify_mirror.py --verbose
+          bash scripts/mirror.sh --to gitlab
